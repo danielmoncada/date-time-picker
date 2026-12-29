@@ -16,6 +16,7 @@ import {
   OnInit,
   Optional,
   Output,
+  signal,
   untracked,
   ViewContainerRef
 } from '@angular/core';
@@ -195,11 +196,16 @@ export class OwlDateTimeComponent<T> extends OwlDateTime<T>
         }
     }
 
-    /** Whether the calendar is open. */
-    private _opened = false;
+    /**
+     * Whether the calendar is open. A signal so readers (including the
+     * input's aria-owns host binding) are refreshed in zoneless apps when
+     * the state changes outside an Angular event listener, e.g. when the
+     * enter animation ends or close completes in a setTimeout.
+     */
+    private readonly _opened = signal(false);
     @Input()
     get opened(): boolean {
-        return this._opened;
+        return this._opened();
     }
 
     set opened(val: boolean) {
@@ -380,7 +386,7 @@ export class OwlDateTimeComponent<T> extends OwlDateTime<T>
     }
 
     public open(): void {
-        if (this._opened || this.disabled) {
+        if (this._opened() || this.disabled) {
             return;
         }
 
@@ -491,7 +497,7 @@ export class OwlDateTimeComponent<T> extends OwlDateTime<T>
      * Hide the picker
      */
     public close(): void {
-        if (!this._opened) {
+        if (!this._opened()) {
             return;
         }
 
@@ -532,8 +538,8 @@ export class OwlDateTimeComponent<T> extends OwlDateTime<T>
         }
 
         const completeClose = () => {
-            if (this._opened) {
-                this._opened = false;
+            if (this._opened()) {
+                this._opened.set(false);
                 const selected = this.selected || this.selecteds;
                 this.afterPickerClosed.emit(selected);
                 this.focusedElementBeforeOpen = null;
@@ -596,8 +602,8 @@ export class OwlDateTimeComponent<T> extends OwlDateTime<T>
             this.beforePickerOpen.emit(null);
         });
         this.dialogRef.afterOpen().subscribe(() => {
+            this._opened.set(true);
             this.afterPickerOpen.emit(null);
-            this._opened = true;
         });
         this.dialogRef.afterClosed().subscribe(() => this.close());
     }
@@ -640,8 +646,8 @@ export class OwlDateTimeComponent<T> extends OwlDateTime<T>
             this.pickerOpenedStreamSub = this.pickerContainer.pickerOpenedStream
                 .pipe(take(1))
                 .subscribe(() => {
+                    this._opened.set(true);
                     this.afterPickerOpen.emit(null);
-                    this._opened = true;
                 });
         }
     }
