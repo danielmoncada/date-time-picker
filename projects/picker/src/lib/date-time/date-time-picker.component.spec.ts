@@ -411,6 +411,17 @@ describe('OwlDateTimeComponent', () => {
                 );
             }));
 
+            it('afterPickerOpen listeners already see opened === true', fakeAsync(() => {
+                let openedAtEmit: boolean | undefined;
+                testComponent.dateTimePicker.afterPickerOpen.subscribe(() => {
+                    openedAtEmit = testComponent.dateTimePicker.opened;
+                });
+                testComponent.dateTimePicker.open();
+                fixture.detectChanges();
+                flush();
+                expect(openedAtEmit).toBe(true);
+            }));
+
             it('input should aria-owns owl-date-time-container after opened in dialog mode', fakeAsync(() => {
                 testComponent.pickerMode = 'dialog';
                 fixture.detectChanges();
